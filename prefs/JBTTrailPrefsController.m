@@ -109,6 +109,7 @@ static void jbt_set_pref(id self, SEL _cmd, id value, id specifier) {
         return;
     }
     JBTNotifyChange();
+    [(id)self installHeader];
 }
 
 static void jbt_fail(id self, SEL _cmd, NSString *why) {
@@ -331,6 +332,7 @@ static void jbt_install_header(id self, SEL _cmd) {
     NSString *build = info[@"CFBundleVersion"] ?: @"";
 
     BOOL enabled = NO;
+    CFPreferencesAppSynchronize(CFSTR(JBT_DOMAIN));
     id enValue = (__bridge_transfer id)CFPreferencesCopyAppValue(CFSTR("enabled"),
                                                                  CFSTR(JBT_DOMAIN));
     if (enValue) enabled = [enValue boolValue];
@@ -375,11 +377,8 @@ static void jbt_install_header(id self, SEL _cmd) {
 // ------------------------------------------------------------------ 生命周期
 static void jbt_view_will_appear(id self, SEL _cmd, BOOL animated) {
     (void)_cmd; (void)animated;
-    if (![objc_getAssociatedObject(self, @selector(installHeader)) boolValue]) {
-        objc_setAssociatedObject(self, @selector(installHeader), @YES,
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [(id)self installHeader];
-    }
+    // 每次出现都按当前偏好重建头部胶囊，避免头部停留在首次进入时的旧快照。
+    [(id)self installHeader];
     [(id)self reloadSpecifiers];
 }
 
