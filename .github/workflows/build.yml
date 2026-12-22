@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 40
     defaults:
       run:
@@ -31,21 +31,17 @@ jobs:
           python3 resources.py
           python3 tests/test_contract.py | tee dist/contract-tests.json
 
-      - name: 固定版本 RootHide Theos 与 Apple SDK
+      - name: 安装 RootHide Theos 与 Apple SDK
         run: |
           set -euo pipefail
-          export THEOS="$HOME/theos"
-          git init -q "$THEOS"
-          git -C "$THEOS" remote add origin https://github.com/roothide/theos.git
-          git -C "$THEOS" fetch --depth=1 origin 8405d3154af9c452195823f3a486181af04819f2
-          git -C "$THEOS" checkout --detach FETCH_HEAD
-          test "$(git -C "$THEOS" rev-parse 'HEAD^{tree}')" = 29447d4c3d2dca0e1f7e1a6057e0308de51d7a29
-          git -C "$THEOS" submodule update --init --recursive --depth 1
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --recursive --depth 1 -b master https://github.com/roothide/theos.git "$THEOS"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
           mkdir -p "$THEOS/sdks"
           ln -sfn "$SDK_PATH" "$THEOS/sdks/iPhoneOS${SDK_VER}.sdk"
-          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           echo "SDK_VER=$SDK_VER" >> "$GITHUB_ENV"
           { sw_vers; xcodebuild -version; xcrun clang --version; echo "SDK $SDK_VER";
             git -C "$THEOS" rev-parse HEAD; } | tee dist/toolchain.txt
