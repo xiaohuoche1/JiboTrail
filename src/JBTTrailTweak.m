@@ -197,7 +197,8 @@ static void jbt_free_item(void *ctx) {
 // ---------------------------------------------------------------- 窗口与事件 hook
 static JBTTraceWindow *g_window;
 static JBTTraceView *g_trace;
-static IMP g_o_sendEvent;
+typedef void (*JBT_sender_t)(id, SEL, UIEvent *);
+static JBT_sender_t g_o_sendEvent;
 
 static void jbt_ensure_window(void) {
     if (g_window) return;
@@ -250,7 +251,7 @@ static void jbt_load(void) {
         SEL sel = sel_registerName("sendEvent:");
         Method m = class_getInstanceMethod(app, sel);
         if (!m) return;
-        g_o_sendEvent = method_getImplementation(m);
+        g_o_sendEvent = (JBT_sender_t)method_getImplementation(m);
         method_setImplementation(m, (IMP)jbt_send_event);
     }
 }

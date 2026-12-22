@@ -4,6 +4,7 @@
 #define JBT_SHARED_H
 
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #include <stdint.h>
 
 #define JBT_VERSION  @"0.1.0"
@@ -27,5 +28,6 @@ typedef struct {
 JBTConfig JBTDefaultConfig(void);
 JBTConfig JBTReadConfig(void);
 void      JBTNotifyChange(void);
+UIColor  *JBTColorFromHex(NSString *hex, UIColor *fallback);
 
 #endif
