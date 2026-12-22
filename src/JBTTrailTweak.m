@@ -52,17 +52,6 @@ static BOOL jbt_recording(void) {
 @implementation JBTTraceItem
 @end
 
-// ---------------------------------------------------------------- 覆盖层窗口（不拦截触摸）
-@interface JBTTraceWindow : UIWindow
-@end
-
-@implementation JBTTraceWindow
-- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
-    (void)point; (void)event;
-    return nil;
-}
-@end
-
 // ---------------------------------------------------------------- 内容视图
 @interface JBTTraceView : UIView
 @property (nonatomic, strong) NSMutableDictionary<NSString *, JBTTraceItem *> *items;
@@ -142,6 +131,7 @@ static void jbt_free_item(void *ctx) {
             UIColor *fill = JBTColorFromHex(cfg.fillHex, UIColor.systemPinkColor);
             UIColor *stroke = JBTColorFromHex(cfg.strokeHex, UIColor.systemRedColor);
             double size = cfg.fillSize;
+            if (!isfinite(size) || size < 8.0) size = 40.0;
             double radius = cfg.cornerRadius;
             if (!isfinite(radius) || radius < 0) radius = 0;
             radius = MIN(radius, size / 2.0);
@@ -165,8 +155,8 @@ static void jbt_free_item(void *ctx) {
             trail.fillColor = NULL;
             item.trail = trail;
 
-            [self.layer insertSublayer:trail below:dot.layer];
             [self addSubview:dot];
+            [self.layer insertSublayer:trail below:dot.layer];
             [item.points addObject:[NSValue valueWithCGPoint:p]];
             [self refreshTrail:item];
             self.items[key] = item;
@@ -195,21 +185,33 @@ static void jbt_free_item(void *ctx) {
 @end
 
 // ---------------------------------------------------------------- 窗口与事件 hook
-static JBTTraceWindow *g_window;
 static JBTTraceView *g_trace;
 typedef void (*JBT_sender_t)(id, SEL, UIEvent *);
 static JBT_sender_t g_o_sendEvent;
 
 static void jbt_ensure_window(void) {
-    if (g_window) return;
-    CGRect r = UIScreen.mainScreen.bounds;
-    g_window = [[JBTTraceWindow alloc] initWithFrame:r];
-    g_window.windowLevel = UIWindowLevelAlert + 1.0;
-    g_window.backgroundColor = UIColor.clearColor;
-    g_window.rootViewController = [UIViewController new];
-    g_trace = [[JBTTraceView alloc] initWithFrame:r];
-    [g_window addSubview:g_trace];
-    g_window.hidden = NO;
+    if (g_trace && g_trace.superview) return;
+
+    // 优先复用现有可见窗口；没有再从前台活跃场景绑定新建。
+    UIWindow *host = nil;
+    for (UIWindow *w in UIApplication.sharedApplication.windows) {
+        if (!w || w.hidden) continue;
+        if (w.bounds.size.width > 0 && w.bounds.size.height > 0) { host = w; break; }
+    }
+    if (!host) {
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class] &&
+                scene.activationState == UISceneActivationStateForegroundActive) {
+                host = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+                host.hidden = NO;
+                break;
+            }
+        }
+    }
+    if (!host) return;
+
+    g_trace = [[JBTTraceView alloc] initWithFrame:host.bounds];
+    [host addSubview:g_trace];
 }
 
 static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
@@ -218,6 +220,7 @@ static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
     if (!g_cfg.enabled) return;
     if (!event) return;
     jbt_ensure_window();
+    if (!g_trace) return;
     NSSet *touches = event.allTouches;
     for (UITouch *t in touches) {
         [g_trace handleTouch:t config:g_cfg];
