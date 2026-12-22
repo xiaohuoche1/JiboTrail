@@ -26,6 +26,9 @@ static char      g_rows_fallback;
 - (void)closeColorPanel;
 - (void)installHeader;
 - (void)chooseColor:(UIButton *)btn;
+- (void)showSponsor;
+- (void)closeSponsorPanel;
+- (void)joinQQGroup;
 @end
 
 // 预设色板：hex + 显示名。
@@ -279,6 +282,100 @@ static void jbt_about(id self, SEL _cmd) {
              @"适配 iOS 15.0 – 17.3.1，无根（Dopamine 等）与隐根（roothide）双包可选。");
 }
 
+// ------------------------------------------------------------------ 赞助面板
+static void jbt_sponsor(id self, SEL _cmd) {
+    (void)_cmd;
+    UIViewController *vc = [[UIViewController alloc] init];
+    vc.modalPresentationStyle = UIModalPresentationOverFullScreen;
+    vc.view.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
+
+    UIControl *backdrop = [[UIControl alloc] initWithFrame:vc.view.bounds];
+    backdrop.backgroundColor = UIColor.clearColor;
+    [backdrop addTarget:self action:@selector(closeSponsorPanel)
+       forControlEvents:UIControlEventTouchUpInside];
+    [vc.view addSubview:backdrop];
+
+    UIView *card = [[UIView alloc] init];
+    card.backgroundColor = [UIColor secondarySystemBackgroundColor];
+    card.layer.cornerRadius = 16.0;
+    card.layer.masksToBounds = YES;
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [vc.view addSubview:card];
+
+    UILabel *title = [[UILabel alloc] init];
+    title.text = @"赞助一下（喝杯饮料）";
+    title.font = [UIFont boldSystemFontOfSize:17];
+    title.textAlignment = NSTextAlignmentCenter;
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:title];
+
+    UIImage *qr = [UIImage imageNamed:@"SponsorQR.png" inBundle:g_panel
+              compatibleWithTraitCollection:nil];
+    UIImageView *qrView = [[UIImageView alloc] initWithImage:qr];
+    qrView.contentMode = UIViewContentModeScaleAspectFit;
+    qrView.layer.cornerRadius = 8.0;
+    qrView.layer.masksToBounds = YES;
+    qrView.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:qrView];
+
+    UILabel *hint = [[UILabel alloc] init];
+    hint.text = @"微信扫一扫上面的二维码即可赞助，也可以截图后从相册选图付款";
+    hint.font = [UIFont systemFontOfSize:13];
+    hint.textColor = UIColor.secondaryLabelColor;
+    hint.textAlignment = NSTextAlignmentCenter;
+    hint.numberOfLines = 0;
+    hint.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:hint];
+
+    UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
+    [close setTitle:@"关闭" forState:UIControlStateNormal];
+    close.titleLabel.font = [UIFont systemFontOfSize:15];
+    [close addTarget:self action:@selector(closeSponsorPanel)
+       forControlEvents:UIControlEventTouchUpInside];
+    close.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:close];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:vc.view.centerXAnchor],
+        [card.centerYAnchor constraintEqualToAnchor:vc.view.centerYAnchor],
+        [card.widthAnchor constraintEqualToConstant:300.0],
+        [title.topAnchor constraintEqualToAnchor:card.topAnchor constant:16.0],
+        [title.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16.0],
+        [title.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16.0],
+        [qrView.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:12.0],
+        [qrView.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+        [qrView.widthAnchor constraintEqualToConstant:200.0],
+        [qrView.heightAnchor constraintEqualToConstant:272.0],
+        [hint.topAnchor constraintEqualToAnchor:qrView.bottomAnchor constant:10.0],
+        [hint.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20.0],
+        [hint.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-20.0],
+        [close.topAnchor constraintEqualToAnchor:hint.bottomAnchor constant:6.0],
+        [close.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+        [close.heightAnchor constraintEqualToConstant:40.0],
+        [close.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-10.0],
+    ]];
+
+    [(UIViewController *)self presentViewController:vc animated:YES completion:nil];
+}
+
+static void jbt_close_sponsor(id self, SEL _cmd) {
+    (void)_cmd;
+    [(UIViewController *)self dismissViewControllerAnimated:YES completion:nil];
+}
+
+static void jbt_join_qq(id self, SEL _cmd) {
+    (void)self; (void)_cmd;
+    NSURL *qq = [NSURL URLWithString:@"mqqapi://card/show_pslcard?src_type=internal"
+                                     @"&version=1&uin=934601686&card_type=group&source=qrcode"];
+    if (!qq) return;
+    [[UIApplication sharedApplication] openURL:qq options:@{} completionHandler:^(BOOL ok) {
+        if (ok) return;
+        NSURL *web = [NSURL URLWithString:@"https://qun.qq.com/"];
+        if (web) [[UIApplication sharedApplication] openURL:web options:@{}
+                                                completionHandler:nil];
+    }];
+}
+
 // ------------------------------------------------------------------ 头部卡片
 static UITableView *jbt_settings_table(id self) {
     id table = nil;
@@ -413,6 +510,9 @@ static void jbt_register_prefs_page(void) {
             {"resetSettings",                 (IMP)jbt_reset,             "v@:"},
             {"about",                         (IMP)jbt_about,             "v@:"},
             {"installHeader",                 (IMP)jbt_install_header,   "v@:"},
+            {"showSponsor",                   (IMP)jbt_sponsor,          "v@:"},
+            {"closeSponsorPanel",             (IMP)jbt_close_sponsor,    "v@:"},
+            {"joinQQGroup",                   (IMP)jbt_join_qq,           "v@:"},
             {"viewWillAppear:",               (IMP)jbt_view_will_appear,   "v@:B"},
         };
         for (size_t i = 0; i < sizeof(methods) / sizeof(methods[0]); ++i) {

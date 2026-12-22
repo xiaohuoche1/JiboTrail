@@ -241,6 +241,22 @@
 			<key>label</key>
 			<string>原理与范围说明</string>
 		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>showSponsor</string>
+			<key>label</key>
+			<string>赞助一下（喝杯饮料）</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>joinQQGroup</string>
+			<key>label</key>
+			<string>加入 QQ 群</string>
+		</dict>
 	</array>
 </dict>
 </plist>

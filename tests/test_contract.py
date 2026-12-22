@@ -94,7 +94,8 @@ for want in ('enabled', 'recordOnly', 'trackEffect'):
 for want in ('opacity', 'fillSize', 'strokeWidth', 'cornerRadius', 'animDuration', 'liftScale'):
     ck('含滑块 %s' % want, want in l_keys)
 actions = {i['action'] for i in buttons}
-for want in ('pickFillColor', 'pickStrokeColor', 'resetSettings', 'about'):
+for want in ('pickFillColor', 'pickStrokeColor', 'resetSettings', 'about',
+             'showSponsor', 'joinQQGroup'):
     ck('含按钮动作 %s' % want, want in actions)
 
 ck('所有开关/滑块绑定 get/set',
