@@ -41,7 +41,7 @@ JiboTrail_FILES = src/JBTTrailTweak.m src/JBTConfig.m
 JiboTrail_CFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations
 JiboTrail_OBJCFLAGS = -fobjc-arc
 JiboTrail_FRAMEWORKS = Foundation CoreFoundation UIKit QuartzCore
-JiboTrail_LDFLAGS = -Wl,-install_name,JiboTrail.dylib
+JiboTrail_LDFLAGS = -Wl,-install_name,JiboTrail.dylib -Wl,-fixup_chains -Wl,-no_adhoc_codesign
 
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 JiboTrail_LIBRARIES += roothide

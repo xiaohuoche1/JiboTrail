@@ -266,8 +266,11 @@ static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
     (void)_cmd;
     if (g_o_sendEvent) g_o_sendEvent(self, _cmd, event);
     g_probeEvents++;
-    if (g_probeEvents % 10 == 1) jbt_diag("sendEvent hit=%lu enabled=%d",
-                                          (unsigned long)g_probeEvents, g_cfg.enabled);
+    if (g_probeEvents % 10 == 1) {
+        jbt_diag("hit=%lu enabled=%d recordOnly=%d recording=%d",
+                 (unsigned long)g_probeEvents, g_cfg.enabled,
+                 g_cfg.recordOnly, jbt_recording());
+    }
     jbt_probe_refresh();
     if (!g_cfg.enabled) return;
     if (!event) return;
@@ -286,15 +289,15 @@ static void jbt_on_change(CFNotificationCenterRef center, void *observer,
     dispatch_async_f(dispatch_get_main_queue(), NULL, jbt_reload_fn);
 }
 
-__attribute__((constructor))
-static void jbt_load(void) {
+// 主线程异步安装：constructor 早期 UIApplication/SB 可能尚未就绪（参照成熟模板范式），
+// 不在构造函数内同步做 swizzle，统一延迟到主线程再挂。
+static void jbt_install_main(void *ctx) {
+    (void)ctx;
     @autoreleasepool {
         @try {
-            jbt_diag("ctor enter");
-            NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
-            jbt_diag("bundle=%s", bundle ? bundle.UTF8String : "(null)");
-
             jbt_reload();
+            jbt_diag("install_main: enabled=%d recordOnly=%d",
+                     g_cfg.enabled, g_cfg.recordOnly);
 
             CFStringRef note = CFStringCreateWithCString(kCFAllocatorDefault, JBT_CHANGED,
                                                          kCFStringEncodingUTF8);
@@ -304,18 +307,29 @@ static void jbt_load(void) {
             CFRelease(note);
 
             Class app = objc_getClass("UIApplication");
-            if (!app) { jbt_diag("app class nil"); return; }
+            if (!app) { jbt_diag("install_main: UIApplication class nil"); return; }
             SEL sel = sel_registerName("sendEvent:");
             Method m = class_getInstanceMethod(app, sel);
-            if (!m) { jbt_diag("method sendEvent: nil"); return; }
+            if (!m) { jbt_diag("install_main: sendEvent: method nil"); return; }
             g_o_sendEvent = (JBT_sender_t)method_getImplementation(m);
             method_setImplementation(m, (IMP)jbt_send_event);
-            jbt_diag("hook installed");
+            jbt_diag("install_main: hook installed");
 
             dispatch_async_f(dispatch_get_main_queue(), NULL,
                              (void (*)(void *))jbt_probe_show);
         } @catch (NSException *e) {
-            jbt_diag("ctor exception: %s", e.reason.UTF8String ?: "?");
+            jbt_diag("install_main exception: %s", e.reason.UTF8String ?: "?");
         }
+    }
+}
+
+__attribute__((constructor))
+static void jbt_load(void) {
+    @autoreleasepool {
+        jbt_diag("ctor enter");
+        if (!objc_getClass("UIApplication")) {
+            jbt_diag("ctor: UIApplication not ready, defer");
+        }
+        dispatch_async_f(dispatch_get_main_queue(), NULL, jbt_install_main);
     }
 }
