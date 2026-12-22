@@ -18,7 +18,19 @@
 #import <objc/runtime.h>
 #include <math.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <stdarg.h>
 #import "JBTShared.h"
+
+// 临时文件诊断：绕开窗口显示，记录 constructor / hook / 事件是否跑到。
+static void jbt_diag(const char *fmt, ...) {
+    FILE *f = fopen("/var/mobile/Library/Preferences/local.jibo.trail.diag.txt", "a");
+    if (!f) return;
+    va_list ap; va_start(ap, fmt);
+    vfprintf(f, fmt, ap); va_end(ap);
+    fputc('\n', f);
+    fclose(f);
+}
 
 // ---------------------------------------------------------------- 配置快照
 static JBTConfig g_cfg;
@@ -254,6 +266,8 @@ static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
     (void)_cmd;
     if (g_o_sendEvent) g_o_sendEvent(self, _cmd, event);
     g_probeEvents++;
+    if (g_probeEvents % 10 == 1) jbt_diag("sendEvent hit=%lu enabled=%d",
+                                          (unsigned long)g_probeEvents, g_cfg.enabled);
     jbt_probe_refresh();
     if (!g_cfg.enabled) return;
     if (!event) return;
@@ -276,8 +290,9 @@ __attribute__((constructor))
 static void jbt_load(void) {
     @autoreleasepool {
         @try {
+            jbt_diag("ctor enter");
             NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
-            if (![bundle isEqualToString:@"com.apple.springboard"]) return;
+            jbt_diag("bundle=%s", bundle ? bundle.UTF8String : "(null)");
 
             jbt_reload();
 
@@ -289,17 +304,18 @@ static void jbt_load(void) {
             CFRelease(note);
 
             Class app = objc_getClass("UIApplication");
-            if (!app) return;
+            if (!app) { jbt_diag("app class nil"); return; }
             SEL sel = sel_registerName("sendEvent:");
             Method m = class_getInstanceMethod(app, sel);
-            if (!m) return;
+            if (!m) { jbt_diag("method sendEvent: nil"); return; }
             g_o_sendEvent = (JBT_sender_t)method_getImplementation(m);
             method_setImplementation(m, (IMP)jbt_send_event);
+            jbt_diag("hook installed");
 
             dispatch_async_f(dispatch_get_main_queue(), NULL,
                              (void (*)(void *))jbt_probe_show);
         } @catch (NSException *e) {
-            (void)e;
+            jbt_diag("ctor exception: %s", e.reason.UTF8String ?: "?");
         }
     }
 }
