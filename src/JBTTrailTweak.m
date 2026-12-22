@@ -184,6 +184,42 @@ static void jbt_free_item(void *ctx) {
 
 @end
 
+// ---------------------------------------------------------------- 诊断探针（临时）
+static UILabel *g_probe;
+static NSUInteger g_probeEvents;
+
+static void jbt_probe_refresh(void) {
+    if (!g_probe) return;
+    const char *state = g_cfg.enabled ? "偏好:开" : "偏好:关";
+    g_probe.text = [NSString stringWithFormat:@"季伯轨迹 · %s · 事件:%lu",
+                    state, (unsigned long)g_probeEvents];
+}
+
+static void jbt_probe_hide(void *ctx) {
+    (void)ctx;
+    [g_probe removeFromSuperview];
+    g_probe = nil;
+}
+
+static void jbt_probe_show(void) {
+    UIWindow *host = nil;
+    for (UIWindow *w in UIApplication.sharedApplication.windows) {
+        if (w && !w.hidden && w.bounds.size.width > 0) { host = w; break; }
+    }
+    if (!host) return;
+    if (!g_probe) {
+        g_probe = [[UILabel alloc] initWithFrame:CGRectMake(0, 80, host.bounds.size.width, 40)];
+        g_probe.backgroundColor = [UIColor colorWithRed:0.13 green:0.42 blue:0.86 alpha:0.95];
+        g_probe.textColor = UIColor.whiteColor;
+        g_probe.textAlignment = NSTextAlignmentCenter;
+        g_probe.font = [UIFont boldSystemFontOfSize:13];
+    }
+    [host addSubview:g_probe];
+    jbt_probe_refresh();
+    dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
+                     dispatch_get_main_queue(), NULL, jbt_probe_hide);
+}
+
 // ---------------------------------------------------------------- 窗口与事件 hook
 static JBTTraceView *g_trace;
 typedef void (*JBT_sender_t)(id, SEL, UIEvent *);
@@ -217,6 +253,8 @@ static void jbt_ensure_window(void) {
 static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
     (void)_cmd;
     if (g_o_sendEvent) g_o_sendEvent(self, _cmd, event);
+    g_probeEvents++;
+    jbt_probe_refresh();
     if (!g_cfg.enabled) return;
     if (!event) return;
     jbt_ensure_window();
@@ -237,24 +275,31 @@ static void jbt_on_change(CFNotificationCenterRef center, void *observer,
 __attribute__((constructor))
 static void jbt_load(void) {
     @autoreleasepool {
-        NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
-        if (![bundle isEqualToString:@"com.apple.springboard"]) return;
+        @try {
+            NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
+            if (![bundle isEqualToString:@"com.apple.springboard"]) return;
 
-        jbt_reload();
+            jbt_reload();
 
-        CFStringRef note = CFStringCreateWithCString(kCFAllocatorDefault, JBT_CHANGED,
-                                                     kCFStringEncodingUTF8);
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
-                                        NULL, jbt_on_change, note, NULL,
-                                        CFNotificationSuspensionBehaviorDeliverImmediately);
-        CFRelease(note);
+            CFStringRef note = CFStringCreateWithCString(kCFAllocatorDefault, JBT_CHANGED,
+                                                         kCFStringEncodingUTF8);
+            CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                            NULL, jbt_on_change, note, NULL,
+                                            CFNotificationSuspensionBehaviorDeliverImmediately);
+            CFRelease(note);
 
-        Class app = objc_getClass("UIApplication");
-        if (!app) return;
-        SEL sel = sel_registerName("sendEvent:");
-        Method m = class_getInstanceMethod(app, sel);
-        if (!m) return;
-        g_o_sendEvent = (JBT_sender_t)method_getImplementation(m);
-        method_setImplementation(m, (IMP)jbt_send_event);
+            Class app = objc_getClass("UIApplication");
+            if (!app) return;
+            SEL sel = sel_registerName("sendEvent:");
+            Method m = class_getInstanceMethod(app, sel);
+            if (!m) return;
+            g_o_sendEvent = (JBT_sender_t)method_getImplementation(m);
+            method_setImplementation(m, (IMP)jbt_send_event);
+
+            dispatch_async_f(dispatch_get_main_queue(), NULL,
+                             (void (*)(void *))jbt_probe_show);
+        } @catch (NSException *e) {
+            (void)e;
+        }
     }
 }
