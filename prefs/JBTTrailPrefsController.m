@@ -40,13 +40,6 @@ static NSArray<NSDictionary *> *jbt_palette(void) {
     ];
 }
 
-static NSString *jbt_hex_for_name(NSString *name) {
-    for (NSDictionary *c in jbt_palette()) {
-        if ([c[@"name"] isEqualToString:name]) return c[@"hex"];
-    }
-    return nil;
-}
-
 // ------------------------------------------------------------------ bundle
 static NSBundle *jbt_bundle(id self, SEL _cmd) {
     (void)self; (void)_cmd;
