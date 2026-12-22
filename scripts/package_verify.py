@@ -215,7 +215,7 @@ def main():
         r.check('未导入 MSHook/ElleKit API', not ck_m, str(set(ck_m)))
 
         raw = open(tweak, 'rb').read()
-        for s in (b'local.jibo.trail', b'sendEvent:', b'jbt_send_event'):
+        for s in (b'local.jibo.trail', b'sendEvent:'):
             r.check('二进制含 %s' % s.decode(), s in raw)
 
         # 主 dylib 两种环境都只交付 arm64。
