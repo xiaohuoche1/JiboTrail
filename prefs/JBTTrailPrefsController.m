@@ -23,6 +23,9 @@ static char      g_rows_fallback;
 - (NSArray *)loadSpecifiersFromPlistName:(NSString *)name target:(id)target;
 - (void)reloadSpecifiers;
 - (id)propertyForKey:(NSString *)key;
+- (void)closeColorPanel;
+- (void)installHeader;
+- (void)chooseColor:(UIButton *)btn;
 @end
 
 // 预设色板：hex + 显示名。
@@ -184,7 +187,7 @@ static void jbt_pick_color(id self, SEL _cmd, NSString *key) {
         [row addArrangedSubview:btn];
     }
 
-    NSLayoutGuide *safe = page.view.safeAreaLayoutGuide;
+    UILayoutGuide *safe = page.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
         [backdrop.leadingAnchor constraintEqualToAnchor:page.view.leadingAnchor],
         [backdrop.trailingAnchor constraintEqualToAnchor:page.view.trailingAnchor],
@@ -287,8 +290,9 @@ static UITableView *jbt_settings_table(id self) {
     id table = nil;
     @try { table = [self valueForKey:@"table"]; } @catch (id ignored) {}
     if ([table isKindOfClass:UITableView.class]) return table;
-    if ([self.view isKindOfClass:UITableView.class]) return (UITableView *)self.view;
-    for (UIView *v in self.view.subviews) {
+    UIViewController *vc = (UIViewController *)self;
+    if ([vc.view isKindOfClass:UITableView.class]) return (UITableView *)vc.view;
+    for (UIView *v in vc.view.subviews) {
         if ([v isKindOfClass:UITableView.class]) return (UITableView *)v;
     }
     return nil;
