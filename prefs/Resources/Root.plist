@@ -32,25 +32,6 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>local.jibo.trail</string>
-			<key>get</key>
-			<string>readPreferenceValue:</string>
-			<key>key</key>
-			<string>recordOnly</string>
-			<key>label</key>
-			<string>仅录屏期间显示</string>
-			<key>set</key>
-			<string>setPreferenceValue:specifier:</string>
-			<key>footerText</key>
-			<string>开启后只在屏幕录制期间显示触摸指示器，平时不遮挡正常操作。</string>
-		</dict>
-
-		<dict>
-			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>触摸外观</string>

@@ -44,15 +44,6 @@ static void jbt_reload_fn(void *ctx) {
     jbt_reload();
 }
 
-// 录屏是否进行中（UIScreen.isCaptured，iOS 11+）。
-static BOOL jbt_recording(void) {
-    UIScreen *s = [UIScreen mainScreen];
-    if ([s respondsToSelector:@selector(isCaptured)]) {
-        @try { return [s isCaptured]; } @catch (id ignored) { return NO; }
-    }
-    return NO;
-}
-
 // ---------------------------------------------------------------- 单根手指的轨迹项
 @interface JBTTraceItem : NSObject
 @property (nonatomic, strong) UIView *dot;
@@ -135,7 +126,6 @@ static void jbt_free_item(void *ctx) {
     switch (touch.phase) {
         case UITouchPhaseBegan: {
             if (!cfg.enabled) return;
-            if (cfg.recordOnly && !jbt_recording()) return;
 
             item = [[JBTTraceItem alloc] init];
             item.points = [NSMutableArray array];
@@ -267,9 +257,8 @@ static void jbt_send_event(id self, SEL _cmd, UIEvent *event) {
     if (g_o_sendEvent) g_o_sendEvent(self, _cmd, event);
     g_probeEvents++;
     if (g_probeEvents % 10 == 1) {
-        jbt_diag("hit=%lu enabled=%d recordOnly=%d recording=%d",
-                 (unsigned long)g_probeEvents, g_cfg.enabled,
-                 g_cfg.recordOnly, jbt_recording());
+        jbt_diag("hit=%lu enabled=%d",
+                 (unsigned long)g_probeEvents, g_cfg.enabled);
     }
     jbt_probe_refresh();
     if (!g_cfg.enabled) return;
@@ -296,8 +285,7 @@ static void jbt_install_main(void *ctx) {
     @autoreleasepool {
         @try {
             jbt_reload();
-            jbt_diag("install_main: enabled=%d recordOnly=%d",
-                     g_cfg.enabled, g_cfg.recordOnly);
+            jbt_diag("install_main: enabled=%d", g_cfg.enabled);
 
             CFStringRef note = CFStringCreateWithCString(kCFAllocatorDefault, JBT_CHANGED,
                                                          kCFStringEncodingUTF8);

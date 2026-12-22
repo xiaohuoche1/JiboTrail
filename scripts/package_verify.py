@@ -30,7 +30,7 @@ BUNDLE = 'JiboTrailPrefs.bundle'
 BUNDLE_EXE = 'JiboTrailPrefs'
 CONTROLLER = 'JBTTrailPrefsController'
 
-SWITCH_KEYS = ('enabled', 'recordOnly', 'trackEffect')
+SWITCH_KEYS = ('enabled', 'trackEffect')
 SLIDER_KEYS = ('opacity', 'fillSize', 'strokeWidth', 'cornerRadius', 'animDuration', 'liftScale')
 BUTTON_ACTIONS = ('pickFillColor', 'pickStrokeColor', 'resetSettings', 'about')
 

@@ -106,17 +106,13 @@ text(px + 46, py + 11, '已启用', font(MED, 26), GREEN)
 gy = 540
 text(MARGIN, gy, '基础', font(REG, 28), SUB)
 c1y = gy + 48
-rounded_card(MARGIN, c1y, CARD_W, 232)
+rounded_card(MARGIN, c1y, CARD_W, 116)
 row_h = 116
 text(MARGIN + 28, c1y + 38, '启用季伯轨迹', font(MED, 34), INK)
 switch(W - MARGIN - 80, c1y + row_h / 2, True)
-d.line([MARGIN + 28, c1y + row_h, W - MARGIN, c1y + row_h], fill=LINE, width=2)
-text(MARGIN + 28, c1y + row_h + 38, '仅录屏期间显示', font(MED, 34), INK)
-switch(W - MARGIN - 80, c1y + row_h + row_h / 2, True)
-text(MARGIN + 28, c1y + row_h + 84, '开启后只在屏幕录制期间显示触摸指示器。', font(REG, 24), SUB)
 
 # ---------- 分组 2：触摸外观 ----------
-gy2 = c1y + row_h * 2 + 60
+gy2 = c1y + row_h + 60
 text(MARGIN, gy2, '触摸外观', font(REG, 28), SUB)
 c2y = gy2 + 48
 rounded_card(MARGIN, c2y, CARD_W, 6 * 116)

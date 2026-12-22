@@ -60,7 +60,7 @@ ck('CFString 由 C 字符串创建', 'CFStringCreateWithCString' in tweak)
 ck('CFString 创建后释放', 'CFRelease(note)' in tweak)
 
 # ---------- 配置字段 ----------
-for field in ('enabled', 'recordOnly', 'trackEffect', 'fillHex', 'strokeHex',
+for field in ('enabled', 'trackEffect', 'fillHex', 'strokeHex',
               'opacity', 'fillSize', 'strokeWidth', 'cornerRadius', 'animDuration', 'liftScale'):
     ck('配置含字段 %s' % field, field in cfg)
 ck('圆角半径有 finite/负值兜底', 'isfinite(radius)' in tweak)
@@ -89,7 +89,7 @@ buttons = [i for i in root['items'] if i.get('cell') == 'PSButtonCell']
 
 s_keys = {i['key'] for i in switches}
 l_keys = {i['key'] for i in sliders}
-for want in ('enabled', 'recordOnly', 'trackEffect'):
+for want in ('enabled', 'trackEffect'):
     ck('含开关 %s' % want, want in s_keys)
 for want in ('opacity', 'fillSize', 'strokeWidth', 'cornerRadius', 'animDuration', 'liftScale'):
     ck('含滑块 %s' % want, want in l_keys)

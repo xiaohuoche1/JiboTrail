@@ -70,7 +70,6 @@ static double jbt_clamp(double v, double lo, double hi) {
 JBTConfig JBTDefaultConfig(void) {
     JBTConfig c;
     c.enabled = NO;
-    c.recordOnly = NO;
     c.trackEffect = YES;
     c.fillHex = @"#FF6B9D";
     c.strokeHex = @"#FF3B6B";
@@ -91,7 +90,6 @@ JBTConfig JBTReadConfig(void) {
 
     JBTConfig c;
     c.enabled = jbt_read_bool("enabled", def.enabled);
-    c.recordOnly = jbt_read_bool("recordOnly", def.recordOnly);
     c.trackEffect = jbt_read_bool("trackEffect", def.trackEffect);
     c.fillHex = jbt_read_string("fillHex", def.fillHex);
     c.strokeHex = jbt_read_string("strokeHex", def.strokeHex);

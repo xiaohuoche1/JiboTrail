@@ -13,7 +13,6 @@
 
 typedef struct {
     BOOL     enabled;       // 总开关
-    BOOL     recordOnly;    // 仅录屏期间显示
     BOOL     trackEffect;   // 轨迹连线效果
     NSString *fillHex;      // 填充颜色 #RRGGBB
     NSString *strokeHex;    // 边框颜色 #RRGGBB

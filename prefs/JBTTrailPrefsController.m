@@ -81,7 +81,6 @@ static id jbt_read_pref(id self, SEL _cmd, id specifier) {
     if (![key isKindOfClass:NSString.class]) return nil;
     JBTConfig c = JBTReadConfig();
     if ([key isEqualToString:@"enabled"])      return @(c.enabled);
-    if ([key isEqualToString:@"recordOnly"])  return @(c.recordOnly);
     if ([key isEqualToString:@"trackEffect"]) return @(c.trackEffect);
     if ([key isEqualToString:@"fillHex"])     return c.fillHex;
     if ([key isEqualToString:@"strokeHex"])   return c.strokeHex;
@@ -250,7 +249,6 @@ static void jbt_reset(id self, SEL _cmd) {
         (void)x;
         JBTConfig d = JBTDefaultConfig();
         CFPreferencesSetAppValue(CFSTR("enabled"),      (__bridge CFPropertyListRef)@(d.enabled),      CFSTR(JBT_DOMAIN));
-        CFPreferencesSetAppValue(CFSTR("recordOnly"),   (__bridge CFPropertyListRef)@(d.recordOnly),   CFSTR(JBT_DOMAIN));
         CFPreferencesSetAppValue(CFSTR("trackEffect"), (__bridge CFPropertyListRef)@(d.trackEffect), CFSTR(JBT_DOMAIN));
         CFPreferencesSetAppValue(CFSTR("fillHex"),     (__bridge CFPropertyListRef)d.fillHex,          CFSTR(JBT_DOMAIN));
         CFPreferencesSetAppValue(CFSTR("strokeHex"),    (__bridge CFPropertyListRef)d.strokeHex,        CFSTR(JBT_DOMAIN));
@@ -277,8 +275,7 @@ static void jbt_about(id self, SEL _cmd) {
     jbt_show(self, @"季伯轨迹 · 0.1.0",
              @"在屏幕上为每根手指绘制圆点与轨迹连线，方便录屏演示与操作讲解。\n\n"
              @"· 填充 / 边框颜色、不透明度、圆点大小、边框宽度、圆角半径均可调节。\n"
-             @"· 动画时长控制出现与淡出速度；抬起缩放控制松手时圆点放大的倍数。\n"
-             @"· 「仅录屏期间显示」开启后，平时不遮挡正常操作。\n\n"
+             @"· 动画时长控制出现与淡出速度；抬起缩放控制松手时圆点放大的倍数。\n\n"
              @"适配 iOS 15.0 – 17.3.1，无根（Dopamine 等）与隐根（roothide）双包可选。");
 }
 
